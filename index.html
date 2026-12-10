@@ -52,6 +52,17 @@
         .news-link:hover { color: var(--primary-color); text-decoration: underline; }
 
         .log-textarea { width: 100%; height: 120px; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; font-family: monospace; background: var(--bg-color); color: var(--text-main); box-sizing: border-box; }
+
+        .price-badge { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px; margin-left: 4px; vertical-align: middle; white-space: nowrap; }
+        .badge-official { background: rgba(22,163,74,0.14); color: #15803d; }
+        .badge-demo { background: rgba(217,119,6,0.16); color: #b45309; }
+        [data-theme="dark"] .badge-official { background: rgba(34,197,94,0.20); color: #4ade80; }
+        [data-theme="dark"] .badge-demo { background: rgba(251,191,36,0.20); color: #fbbf24; }
+        .price-notice { border: 1px solid var(--border-color); background: var(--bg-color); border-radius: 10px; padding: 12px 14px; font-size: 12.5px; line-height: 1.75; color: var(--text-muted); margin-bottom: 14px; }
+        .price-notice b { color: var(--text-main); }
+        .price-notice a { color: #2563eb; }
+        [data-theme="dark"] .price-notice a { color: #60a5fa; }
+        .price-notice ul { margin: 6px 0 0; padding-left: 20px; }
     </style>
 </head>
 <body>
@@ -100,12 +111,13 @@
             <!-- 3. 競品定價分析 -->
             <section id="section-compare" class="section">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-                    <h3 style="margin:0;">各大 CPO 尖離峰費率競價模型 (依市場基準校正)</h3>
+                    <h3 style="margin:0;">各大 CPO 尖離峰費率競價模型</h3>
                     <div style="display:flex; gap:6px;">
                         <button class="nav-btn active" id="btn-weekday" onclick="renderCompare(false)" style="border:1px solid var(--border-color);">工作日</button>
                         <button class="nav-btn" id="btn-weekend" onclick="renderCompare(true)" style="border:1px solid var(--border-color);">週末假日</button>
                     </div>
                 </div>
+                <div id="pricing-notice" class="price-notice"></div>
                 <div style="overflow-x:auto;">
                     <table class="data-table">
                         <thead>
@@ -124,6 +136,7 @@
                     <h3 style="margin:0;">分時電價週矩陣 (度/元)</h3>
                     <div id="rate-tabs" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
                 </div>
+                <div id="rate-notice" class="price-notice"></div>
                 <div style="overflow-x:auto;">
                     <table class="data-table">
                         <thead>
@@ -164,14 +177,24 @@
         let currentMode = 'DC';
         let currentRateCpo = '遠傳';
 
-        // 預設費率結構
+        // 預設費率結構（正式資料由 ./data/pricing.json 覆寫；此處僅為載入失敗時的備援）
+        // status: official = 業者官方公告；unverified = 官方未公開，沿用 Prototype 示範值
         let pricingConfig = {
             '遠傳': { peak: 8.9, off: 6.8, hol: 7.5, ps: 16, pe: 21 },
             'EVOASIS': { peak: 9.2, off: 6.8, hol: 7.2, ps: 16, pe: 21 },
-            'U-POWER': { flat: 9.0 },
+            'U-POWER': { peak: 13.5, off: 6.9, hol: 8.5, ps: 15, pe: 20, weekendOffUntil: 6 },
             'EVALUE': { peak: 9.8, off: 7.5, hol: 8.0, ps: 16, pe: 21 },
             'TAIL': { peak: 9.9, off: 7.9, hol: 8.2, ps: 16, pe: 21 }
         };
+        let pricingMeta = {
+            'U-POWER': { status: 'official', source: 'https://www.u-power.com.tw/charge.html', source_label: 'U-POWER 官方收費標準', verified_at: '2026-12-10', note: '非夏月時段費率表：週一至週五 15:00–20:59 尖峰；假日 00:00–05:59 適用離峰。' },
+            '遠傳': { status: 'unverified', note: '官方未公開全品牌費率表。' },
+            'EVOASIS': { status: 'unverified', note: '官方僅公布訂閱方案，未公開完整原價表。' },
+            'EVALUE': { status: 'unverified', note: '官方僅公布個別站點費率。' },
+            'TAIL': { status: 'unverified', note: '官網查無公開費率頁。' }
+        };
+        let pricingSeason = '非夏月（10/16–5/15）';
+        let pricingUnit = '元/度';
 
         function toggleTheme() {
             const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -204,18 +227,40 @@
 
             try {
                 const pRes = await fetch('./data/pricing.json' + cacheBuster);
+                if (!pRes.ok) throw new Error('HTTP ' + pRes.status);
                 const pData = await pRes.json();
                 if (pData.providers) {
-                    pricingConfig = {
-                        '遠傳': { peak: pData.providers['遠傳'].peak, off: pData.providers['遠傳'].off_peak, hol: pData.providers['遠傳'].holiday, ps: 16, pe: 21 },
-                        'EVOASIS': { peak: pData.providers['EVOASIS'].peak, off: pData.providers['EVOASIS'].off_peak, hol: pData.providers['EVOASIS'].holiday, ps: 16, pe: 21 },
-                        'U-POWER': { flat: pData.providers['U-POWER'].flat },
-                        'EVALUE': { peak: pData.providers['EVALUE'].peak, off: pData.providers['EVALUE'].off_peak, hol: pData.providers['EVALUE'].holiday, ps: 16, pe: 21 },
-                        'TAIL': { peak: pData.providers['TAIL'].peak, off: pData.providers['TAIL'].off_peak, hol: pData.providers['TAIL'].holiday, ps: 16, pe: 21 }
-                    };
+                    const nextConfig = {};
+                    const nextMeta = {};
+                    Object.keys(pData.providers).forEach(cpo => {
+                        const p = pData.providers[cpo] || {};
+                        nextConfig[cpo] = {
+                            peak: p.peak,
+                            off: p.off_peak,
+                            hol: p.holiday,
+                            flat: p.flat,
+                            ps: (p.peak_start === undefined ? 16 : p.peak_start),
+                            pe: (p.peak_end === undefined ? 21 : p.peak_end),
+                            weekendOffUntil: p.weekend_off_until
+                        };
+                        nextMeta[cpo] = {
+                            status: p.status || 'unverified',
+                            source: p.source || null,
+                            source_label: p.source_label || null,
+                            verified_at: p.verified_at || null,
+                            note: p.note || ''
+                        };
+                    });
+                    pricingConfig = nextConfig;
+                    pricingMeta = nextMeta;
+                    if (pData.season) pricingSeason = pData.season;
+                    if (pData.unit) pricingUnit = pData.unit;
                 }
-            } catch (e) {}
+            } catch (e) {
+                console.warn('pricing.json 載入失敗，改用內建備援費率', e);
+            }
 
+            renderPricingNotice();
             renderCompare(false);
             initRateTabs();
             loadNews();
@@ -300,8 +345,54 @@
             const conf = pricingConfig[cpo];
             if (!conf) return 0;
             if (conf.flat) return conf.flat;
-            if (isWeekend) return conf.hol;
+            if (isWeekend) {
+                if (conf.weekendOffUntil !== undefined && hour < conf.weekendOffUntil) return conf.off;
+                return conf.hol;
+            }
             return (hour >= conf.ps && hour <= conf.pe) ? conf.peak : conf.off;
+        }
+
+        const COMPARE_COLUMNS = ['遠傳', 'EVOASIS', 'U-POWER', 'EVALUE', 'TAIL'];
+
+        function applyPriceBadges() {
+            const ths = document.querySelectorAll('#section-compare thead th');
+            COMPARE_COLUMNS.forEach((cpo, i) => {
+                const th = ths[i + 1];
+                if (!th) return;
+                const meta = pricingMeta[cpo] || {};
+                const official = meta.status === 'official';
+                th.innerHTML = cpo + `<span class="price-badge ${official ? 'badge-official' : 'badge-demo'}">${official ? '官方' : '示範值'}</span>`;
+            });
+        }
+
+        function renderPricingNotice() {
+            const official = [];
+            const demo = [];
+            Object.keys(pricingMeta).forEach(cpo => {
+                if (pricingMeta[cpo].status === 'official') official.push(cpo);
+                else demo.push(cpo);
+            });
+
+            let html = `<b>費率來源與查證狀態</b>（單位：${pricingUnit}；${pricingSeason}）<ul>`;
+            official.forEach(cpo => {
+                const m = pricingMeta[cpo];
+                const link = m.source
+                    ? `<a href="${m.source}" target="_blank" rel="noopener">${m.source_label || m.source}</a>`
+                    : '官方公告';
+                html += `<li><b>${cpo}</b>：${link}，查證日 ${m.verified_at || '—'}。${m.note || ''}</li>`;
+            });
+            demo.forEach(cpo => {
+                const m = pricingMeta[cpo];
+                html += `<li><b>${cpo}</b>：官方未公開全品牌費率表，欄位為示範值，不可作為決策依據。${m.note || ''}</li>`;
+            });
+            html += `</ul><div style="margin-top:8px;">＊「定價優劣」與「AI 建議策略」兩欄依上列數值計算；多數業者仍為示範值，該兩欄結論僅供參考。</div>`;
+
+            const notice = document.getElementById('pricing-notice');
+            if (notice) notice.innerHTML = html;
+            const rateNotice = document.getElementById('rate-notice');
+            if (rateNotice) rateNotice.innerHTML = html;
+
+            applyPriceBadges();
         }
 
         function renderCompare(isWeekend) {

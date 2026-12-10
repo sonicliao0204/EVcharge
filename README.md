@@ -21,8 +21,19 @@
 - `V2_README.md`、`V2.1_README.md` — 版本開發筆記
 
 ## ⚠️ 資料真實性警示（重要）
-`pricing.json` 與 `price_history.json` 目前**仍延續 V2 Prototype 的「示範數值」**，並非來自各 CPO 官方費率、站點條件或可驗證日期的已驗證市場歷史。
-**正式對外使用前，請以官方來源建立真實 snapshot（如 `pricing_snapshots.json`），切勿把 prototype 數據當成已驗證市場資料。**
+
+站點資料（`data/stations.json`）為排程自 PlugShare API 抓取的即時資料。
+
+**費率資料只有 U-POWER 一家有官方來源。** `data/pricing.json` 逐業者標記 `status`：
+
+| 業者 | status | 說明 |
+|---|---|---|
+| U-POWER | `official` | 官方收費標準頁「非夏月時段費率」表，2026-12-10 查證 |
+| 遠傳、EVOASIS、EVALUE、TAIL | `unverified` | 官方未公開全品牌費率表，沿用 V2 Prototype 示範值 |
+
+前端會在費率頁顯示來源與查證狀態，並以「官方／示範值」標籤區分。「定價優劣」與「AI 建議策略」兩欄依這些數值計算，其中多數業者仍為示範值，結論僅供參考。
+
+**正式對外使用前，請補齊其餘業者的官方費率來源（如 `pricing_snapshots.json`），切勿把示範值當成已驗證市場資料。**
 
 ## 開發路線（摘自 V2.1_README）
 1. 以官方來源建立 `pricing_snapshots.json`

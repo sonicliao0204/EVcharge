@@ -1,0 +1,70 @@
+{
+  "schema": 2,
+  "generated_at": "2026-12-10",
+  "season": "非夏月（10/16–5/15）",
+  "unit": "元/度",
+  "disclaimer": "本站僅 U-POWER 為官方公告費率；其餘業者官方未公開全品牌費率表，欄位數值為早期 Prototype 示範值，不可作為採購或定價決策依據。",
+  "providers": {
+    "遠傳": {
+      "status": "unverified",
+      "peak": 8.9,
+      "off_peak": 6.8,
+      "holiday": 7.5,
+      "peak_start": 16,
+      "peak_end": 21,
+      "source": null,
+      "source_label": null,
+      "verified_at": null,
+      "note": "官方未公開全品牌費率表，此為示範值。"
+    },
+    "EVOASIS": {
+      "status": "unverified",
+      "peak": 9.2,
+      "off_peak": 6.8,
+      "holiday": 7.2,
+      "peak_start": 16,
+      "peak_end": 21,
+      "source": null,
+      "source_label": null,
+      "verified_at": null,
+      "note": "官網僅公布訂閱方案（月付 88 享 9 折、688 享 75 折），尖峰原價標示「依 APP 顯示費率為主」，未公開完整原價表。"
+    },
+    "U-POWER": {
+      "status": "official",
+      "peak": 13.5,
+      "off_peak": 6.9,
+      "holiday": 8.5,
+      "peak_start": 15,
+      "peak_end": 20,
+      "weekend_off_until": 6,
+      "source": "https://www.u-power.com.tw/charge.html",
+      "source_label": "U-POWER 官方收費標準",
+      "verified_at": "2026-12-10",
+      "note": "官方非夏月時段費率表：週一至週五 15:00–20:59 為尖峰；假日 00:00–05:59 仍適用離峰。非會員全天候 14 元/度，賓士展間站 12 元/度。夏月費率另依官網公告。"
+    },
+    "EVALUE": {
+      "status": "unverified",
+      "peak": 9.8,
+      "off_peak": 7.5,
+      "holiday": 8.0,
+      "peak_start": 16,
+      "peak_end": 21,
+      "source": null,
+      "source_label": null,
+      "verified_at": null,
+      "note": "官方僅於個別站點頁公告單站費率，未公布全品牌費率表，此為示範值。"
+    },
+    "TAIL": {
+      "status": "unverified",
+      "peak": 9.9,
+      "off_peak": 7.9,
+      "holiday": 8.2,
+      "peak_start": 16,
+      "peak_end": 21,
+      "source": null,
+      "source_label": null,
+      "verified_at": null,
+      "note": "官網查無公開費率頁，此為示範值。"
+    }
+  }
+}
