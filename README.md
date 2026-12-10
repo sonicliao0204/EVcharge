@@ -24,16 +24,18 @@
 
 站點資料（`data/stations.json`）為排程自 PlugShare API 抓取的即時資料。
 
-**費率資料只有 U-POWER 一家有官方來源。** `data/pricing.json` 逐業者標記 `status`：
+**費率資料逐業者標記來源。** `data/pricing.json` 每家都帶 `status`、`scope`（適用範圍）、`source`（來源網址）與 `verified_at`（查證日）：
 
-| 業者 | status | 說明 |
+| 業者 | status | 來源與範圍 |
 |---|---|---|
-| U-POWER | `official` | 官方收費標準頁「非夏月時段費率」表，2026-12-10 查證 |
-| 遠傳、EVOASIS、EVALUE、TAIL | `unverified` | 官方未公開全品牌費率表，沿用 V2 Prototype 示範值 |
+| 遠傳 | `official` | 新竹市政府新聞稿（115-09-24）：慢充 7kW 日間 8 元、夜間 6 元。**僅限竹市公有停車場**，非全台通用價 |
+| U-POWER | `official` | 官方收費標準「非夏月時段費率」：離峰 6.9、尖峰 13.5、假日 8.5 |
+| EVOASIS | `official_partial` | 官網費率表只公布離峰 6.5、假日 8.4；尖峰官方標示「依 APP 顯示」，未公開，圖表以「—」呈現 |
+| EVALUE、TAIL | `unverified` | 官方未公開全品牌費率表，沿用 V2 Prototype 示範值 |
 
-前端會在費率頁顯示來源與查證狀態，並以「官方／示範值」標籤區分。「定價優劣」與「AI 建議策略」兩欄依這些數值計算，其中多數業者仍為示範值，結論僅供參考。
+前端會在費率頁列出每家的來源、適用範圍、費率級距與查證日，並以「官方／官方部分／示範值」標籤區分；未公開的時段價格顯示「—」，不猜測填入。「定價優劣」與「AI 建議策略」兩欄依這些數值計算，其中含示範值與部分公開資料，結論僅供參考。
 
-**正式對外使用前，請補齊其餘業者的官方費率來源（如 `pricing_snapshots.json`），切勿把示範值當成已驗證市場資料。**
+**正式對外使用前，請補齊 EVALUE、TAIL 與 EVOASIS 尖峰的官方費率來源（如 `pricing_snapshots.json`），切勿把示範值當成已驗證市場資料。**
 
 ## 開發路線（摘自 V2.1_README）
 1. 以官方來源建立 `pricing_snapshots.json`
