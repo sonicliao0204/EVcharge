@@ -25,10 +25,23 @@ jobs:
         run: |
           python scripts/update_stations.py
 
+      - name: Validate station data before commit
+        run: |
+          python -c "import json,sys; d=json.load(open('data/stations.json',encoding='utf-8')); n=len(d) if isinstance(d,list) else -1; print('OK: %d 站' % n if n>=100 else 'BAD: %d 站' % n); sys.exit(0 if n>=100 else 1)"
+
       - name: Commit and Push if Changed
         run: |
           git config --global user.name 'github-actions[bot]'
           git config --global user.email 'github-actions[bot]@users.noreply.github.com'
           git add data/stations.json data/news.json
-          git commit -m "Auto update EV charging stations and news [skip ci]" || echo "No changes to commit"
-          git push
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Auto update EV charging stations and news [skip ci]"
+            git push
+          fi
+
+      - name: Report failure
+        if: failure()
+        run: |
+          echo "::error::EVcharge 更新失敗。stations.json 未被覆寫，請檢查 Actions log 與上游 API 狀態。"
