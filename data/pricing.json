@@ -74,17 +74,21 @@
       "verified_at": "2026-12-10",
       "note": "縣府公告為「每度電上限」8 元（慢充）、14 元（快充），非固定單價，且得適用尖離峰差別費率，具體時段與價格未公布。本表以慢充上限呈現，標示「≤」代表上限值。費率僅適用竹縣公有停車場，非 EVALUE 全台通用價。"
     },
-    "TAIL": {
-      "status": "unverified",
-      "peak": 9.9,
-      "off_peak": 7.9,
-      "holiday": 8.2,
-      "peak_start": 16,
-      "peak_end": 21,
-      "source": null,
-      "source_label": null,
-      "verified_at": null,
-      "note": "官網 FAQ 明載「詳細費率請參照現場收費標準」，不公開數字。新北市公有停車場充電樁由華城電能（EVALUE）營運，非 TAIL；台北市公有樁為市府 8–8.5 元計價原則，也非 TAIL 品牌價。故此欄仍為示範值。"
+    "星舟快充": {
+      "status": "official",
+      "scope": "全台星舟快充時間電價站點",
+      "rate_basis": "時段費率（2026/10/1–12/31）",
+      "schedule": [
+        { "days": "weekday", "from": 0, "to": 15, "price": 5.8 },
+        { "days": "weekday", "from": 15, "to": 21, "price": 13.5 },
+        { "days": "weekday", "from": 21, "to": 24, "price": 5.8 },
+        { "days": "sat", "from": 0, "to": 24, "price": 6.2 },
+        { "days": "sun", "from": 0, "to": 24, "price": 6.2 }
+      ],
+      "source": "https://starcharger.com.tw/faq/",
+      "source_label": "星舟快充官網 FAQ「全台時間電價站點說明」",
+      "verified_at": "2026-12-10",
+      "note": "官方費率表適用 2026/10/1–2026/12/31：週一至週五 00:00–14:59 與 21:00–23:59 離峰 5.8 元、15:00–20:59 尖峰 13.5 元；週末含國定假日全時段 6.2 元。跨時段按區間累計計價。中寮停車場與即時費率依官方系統為準。"
     }
   }
 }
