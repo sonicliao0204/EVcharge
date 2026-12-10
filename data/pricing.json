@@ -2,7 +2,7 @@
   "schema": 3,
   "generated_at": "2026-12-10",
   "unit": "元/度",
-  "disclaimer": "本站費率逐業者標記來源：遠傳為新竹市政府公告（僅限竹市公有停車場）、U-POWER 為官方收費標準、EVOASIS 為官網費率表（尖峰未公開）；EVALUE、TAIL 官方未公開，仍為示範值。",
+  "disclaimer": "本站費率逐業者標記來源：遠傳為新竹市政府公告（僅限竹市公有停車場）、EVALUE 為新竹縣政府公告（僅限竹縣公有停車場，且為每度上限）、U-POWER 為官方收費標準、EVOASIS 為官網費率表（尖峰未公開）；TAIL 官方未公開，仍為示範值。",
   "providers": {
     "遠傳": {
       "status": "official",
@@ -57,16 +57,22 @@
       "note": "官方非夏月時段費率表（10/16–5/15）：週一至週五 15:00–20:59 為尖峰；假日 00:00–05:59 仍適用離峰。非會員全天候 14 元，賓士展間站 12 元。夏月費率另依官網公告。"
     },
     "EVALUE": {
-      "status": "unverified",
-      "peak": 9.8,
-      "off_peak": 7.5,
-      "holiday": 8.0,
-      "peak_start": 16,
-      "peak_end": 21,
-      "source": null,
-      "source_label": null,
-      "verified_at": null,
-      "note": "官方僅於個別站點頁公告單站費率，未公布全品牌費率表，此為示範值。"
+      "status": "official_partial",
+      "scope": "新竹縣公有停車場（縣府委由華城電能建置營運）",
+      "rate_basis": "慢充 7–11kW 費率上限",
+      "cap": true,
+      "schedule": [
+        { "days": "all", "from": 0, "to": 24, "price": 8 }
+      ],
+      "tiers": [
+        { "label": "慢充 7–11kW（上限）", "price": 8 },
+        { "label": "快充 60–80kW（上限）", "price": 14 },
+        { "label": "快充 180kW（2026-05 首批公告）", "price": 14 }
+      ],
+      "source": "https://udn.com/news/amp/story/7324/9781233",
+      "source_label": "聯合新聞網引述新竹縣政府交通處（2026-09-28）",
+      "verified_at": "2026-12-10",
+      "note": "縣府公告為「每度電上限」8 元（慢充）、14 元（快充），非固定單價，且得適用尖離峰差別費率，具體時段與價格未公布。本表以慢充上限呈現，標示「≤」代表上限值。費率僅適用竹縣公有停車場，非 EVALUE 全台通用價。"
     },
     "TAIL": {
       "status": "unverified",
