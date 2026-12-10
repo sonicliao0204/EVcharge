@@ -55,6 +55,14 @@
 
         .price-badge { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px; margin-left: 4px; vertical-align: middle; white-space: nowrap; }
         .badge-official { background: rgba(22,163,74,0.14); color: #166534; }
+        .badge-main { background: rgba(239,68,68,0.14); color: #b91c1c; }
+        [data-theme="dark"] .badge-main { background: rgba(248,113,113,0.20); color: #fca5a5; }
+        .main-price { color: #b91c1c; }
+        [data-theme="dark"] .main-price { color: #fca5a5; }
+        .sum-card { border: 1px solid var(--border-color); background: var(--bg-color); border-radius: 10px; padding: 12px 14px; }
+        .sum-card .k { font-size: 11.5px; color: var(--text-muted); font-weight: 600; margin-bottom: 4px; }
+        .sum-card .v { font-size: 19px; font-weight: 800; color: var(--text-main); }
+        .sum-card .s { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
         .badge-partial { background: rgba(37,99,235,0.14); color: #1e40af; }
         .badge-demo { background: rgba(217,119,6,0.16); color: #92400e; }
         [data-theme="dark"] .badge-official { background: rgba(34,197,94,0.20); color: #4ade80; }
@@ -113,19 +121,28 @@
 
             <!-- 3. 競品定價分析 -->
             <section id="section-compare" class="section">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-                    <h3 style="margin:0;">各大 CPO 尖離峰費率競價模型</h3>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap:wrap; gap:10px;">
+                    <div>
+                        <h3 style="margin:0;">競品定價分析：遠傳 vs 對手</h3>
+                        <div style="font-size:12.5px; color:var(--text-muted); margin-top:4px;">以遠傳為基準品牌，逐時段對比四家對手的價格位置</div>
+                    </div>
                     <div style="display:flex; gap:6px;">
                         <button class="nav-btn active" id="btn-weekday" onclick="renderCompare(false)" style="border:1px solid var(--border-color);">工作日</button>
                         <button class="nav-btn" id="btn-weekend" onclick="renderCompare(true)" style="border:1px solid var(--border-color);">週末假日</button>
                     </div>
                 </div>
                 <div id="pricing-notice" class="price-notice"></div>
+                <div id="fet-basis-tabs" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:12px;"></div>
+                <div id="compare-summary" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:10px;"></div>
+                <div id="compare-caveat" style="font-size:12px; color:var(--text-muted); margin-bottom:14px;"></div>
                 <div style="overflow-x:auto;">
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th>時段</th><th>遠傳</th><th>EVOASIS</th><th>U-POWER</th><th>EVALUE</th><th>星舟快充</th><th>定價優劣</th><th style="color:#ca8a04;">🤖 AI 建議策略</th>
+                                <th>時段</th>
+                                <th class="main-price">遠傳<span class="price-badge badge-main">主品牌</span></th>
+                                <th>EVOASIS</th><th>U-POWER</th><th>EVALUE</th><th>星舟快充</th>
+                                <th>最低競品</th><th>遠傳價差</th><th style="color:#ca8a04;">遠傳策略</th>
                             </tr>
                         </thead>
                         <tbody id="compare-tbody"></tbody>
@@ -184,6 +201,18 @@
         // status: official = 業者官方公告；official_partial = 官方只公開部分；unverified = 沿用 Prototype 示範值
         let pricingConfig = {
             '遠傳': {
+                bases: [
+                    {
+                        id: 'ac', label: '慢充 7kW',
+                        schedule: [
+                            { days: 'all', from: 0, to: 7, price: 6 },
+                            { days: 'all', from: 7, to: 20, price: 8 },
+                            { days: 'all', from: 20, to: 24, price: 6 }
+                        ]
+                    },
+                    { id: 'dc', label: '快充 30kW', flat: 12 },
+                    { id: 'uhd', label: '超快充 120／180kW', flat: 14 }
+                ],
                 schedule: [
                     { days: 'all', from: 0, to: 7, price: 6 },
                     { days: 'all', from: 7, to: 20, price: 8 },
@@ -315,6 +344,7 @@
                             pe: (p.peak_end === undefined ? 21 : p.peak_end),
                             weekendOffUntil: p.weekend_off_until,
                             schedule: p.schedule || null,
+                            bases: p.bases || null,
                             cap: p.cap === true
                         };
                         nextMeta[cpo] = {
@@ -337,6 +367,7 @@
             }
 
             renderPricingNotice();
+            renderFetBasisTabs();
             renderCompare(false);
             initRateTabs();
             loadNews();
@@ -418,9 +449,23 @@
         }
 
         // day: 1=週一 … 7=週日（傳 true/false 亦相容：true=週日、false=週一）
+        const FET_MAIN = '遠傳';
+        let fetBasis = 'ac';
+        let compareWeekend = false;
+
+        function activeFetBasis() {
+            const conf = pricingConfig[FET_MAIN] || {};
+            const list = conf.bases || [];
+            return list.find(b => b.id === fetBasis) || list[0] || null;
+        }
+
         function getPrice(cpo, hour, day) {
-            const conf = pricingConfig[cpo];
+            let conf = pricingConfig[cpo];
             if (!conf) return null;
+            if (cpo === FET_MAIN && conf.bases && conf.bases.length) {
+                const b = activeFetBasis();
+                conf = { schedule: b ? b.schedule : null, flat: b ? b.flat : null, cap: conf.cap };
+            }
             if (typeof day === 'boolean') day = day ? 7 : 1;
             const isWeekend = day >= 6;
 
@@ -459,7 +504,8 @@
                 const th = ths[i + 1];
                 if (!th) return;
                 const status = (pricingMeta[cpo] || {}).status || 'unverified';
-                th.innerHTML = cpo + `<span class="price-badge ${BADGE_CLASS[status] || 'badge-demo'}">${BADGE_TEXT[status] || '示範值'}</span>`;
+                const mainBadge = cpo === '遠傳' ? '<span class="price-badge badge-main">主品牌</span>' : '';
+                th.innerHTML = cpo + mainBadge + `<span class="price-badge ${BADGE_CLASS[status] || 'badge-demo'}">${BADGE_TEXT[status] || '示範值'}</span>`;
             });
         }
 
@@ -478,7 +524,12 @@
                     ? `<a href="${m.source}" target="_blank" rel="noopener">${m.source_label || m.source}</a>`
                     : '官方公告';
                 const scope = m.scope ? `（適用範圍：${m.scope}）` : '';
-                const basis = m.rate_basis ? `本表以「${m.rate_basis}」計算。` : '';
+                let basisLabel = m.rate_basis || '';
+                if (cpo === FET_MAIN) {
+                    const b = activeFetBasis();
+                    if (b) basisLabel = b.label;
+                }
+                const basis = basisLabel ? `本表以「${basisLabel}」計算。` : '';
                 let tiers = '';
                 if (m.tiers && m.tiers.length) {
                     tiers = '官方級距：' + m.tiers.map(t => `${t.label} ${t.price} 元`).join('、') + '。';
@@ -489,7 +540,7 @@
                 const m = pricingMeta[cpo];
                 html += `<li><b>${cpo}</b>：官方未公開全品牌費率表，欄位為示範值，不可作為決策依據。${m.note || ''}</li>`;
             });
-            html += `</ul><div class="notice-foot">＊「—」代表官方未公開該時段價格；「≤」代表官方只公告每度上限，實際單價可能更低。「定價優劣」與「AI 建議策略」依上列數值計算，其中含示範值、上限值與部分公開資料，結論僅供參考。</div>`;
+            html += `</ul><div class="notice-foot">＊「—」代表官方未公開該時段價格；「≤」代表官方只公告每度上限，實際單價可能更低。「遠傳價差」為遠傳減去該時段最低競品價，正數代表遠傳較貴。所有推論依上列數值計算，其中含上限值與部分公開資料，結論僅供參考。</div>`;
 
             const notice = document.getElementById('pricing-notice');
             if (notice) notice.innerHTML = html;
@@ -499,39 +550,111 @@
             applyPriceBadges();
         }
 
+        const RIVALS = ['EVOASIS', 'U-POWER', 'EVALUE', '星舟快充'];
+
+        function summaryCard(k, v, s) {
+            return `<div class="sum-card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+        }
+
+        function renderFetBasisTabs() {
+            const box = document.getElementById('fet-basis-tabs');
+            if (!box) return;
+            const list = (pricingConfig[FET_MAIN] || {}).bases || [];
+            if (!list.length) { box.innerHTML = ''; return; }
+            box.innerHTML = '<span style="font-size:12.5px; color:var(--text-muted); font-weight:600;">遠傳費率基準</span>' +
+                list.map(b => `<button class="nav-btn ${b.id === fetBasis ? 'active' : ''}" onclick="setFetBasis('${b.id}')" style="border:1px solid var(--border-color);">${b.label}</button>`).join('');
+        }
+
+        function setFetBasis(id) {
+            fetBasis = id;
+            renderFetBasisTabs();
+            renderPricingNotice();
+            renderCompare(compareWeekend);
+        }
+
         function renderCompare(isWeekend) {
+            compareWeekend = isWeekend;
             document.getElementById('btn-weekday').className = 'nav-btn ' + (!isWeekend ? 'active' : '');
             document.getElementById('btn-weekend').className = 'nav-btn ' + (isWeekend ? 'active' : '');
             const day = isWeekend ? 6 : 1;
+            const fetConf = pricingConfig['遠傳'] || {};
+            const fetPrefix = fetConf.cap ? '≤' : '$';
             let html = '';
-            for (let h = 0; h < 24; h++) {
-                let p_fet = getPrice('遠傳', h, day);
-                let p_evo = getPrice('EVOASIS', h, day);
-                let p_up = getPrice('U-POWER', h, day);
-                let p_eval = getPrice('EVALUE', h, day);
-                let p_star = getPrice('星舟快充', h, day);
+            let lead = 0, tie = 0, lag = 0, diffSum = 0, diffN = 0;
+            const rivalLowest = {};
 
-                const others = [p_evo, p_up, p_eval, p_star].filter(v => v !== null && v !== undefined);
-                let tag = '<span style="color:var(--text-muted);">—</span>';
-                let rec = '—';
-                if (p_fet !== null && p_fet !== undefined && others.length) {
-                    const minOther = Math.min.apply(null, others);
-                    tag = p_fet < minOther ? '<span style="color:#16a34a;">🏆 領先</span>' : (p_fet === minOther ? '<span>🤝 持平</span>' : '<span style="color:#dc2626;">⚠️ 偏高</span>');
-                    rec = '$' + (minOther - 0.1).toFixed(1) + ' (攻佔份額)';
+            for (let h = 0; h < 24; h++) {
+                const pFet = getPrice('遠傳', h, day);
+                const rivalRows = RIVALS
+                    .map(cpo => ({ cpo: cpo, p: getPrice(cpo, h, day) }))
+                    .filter(r => r.p !== null && r.p !== undefined);
+
+                let minRival = null, minCpo = '—';
+                rivalRows.forEach(r => {
+                    if (minRival === null || r.p < minRival) { minRival = r.p; minCpo = r.cpo; }
+                });
+                if (minCpo !== '—') rivalLowest[minCpo] = (rivalLowest[minCpo] || 0) + 1;
+
+                let pos = '<span style="color:var(--text-muted);">—</span>';
+                let diffTxt = '<span style="color:var(--text-muted);">—</span>';
+                let advice = '<span style="color:var(--text-muted);">—</span>';
+
+                if (pFet !== null && pFet !== undefined && minRival !== null) {
+                    const diff = pFet - minRival;
+                    diffSum += diff;
+                    diffN++;
+                    if (diff < 0) lead++;
+                    else if (diff === 0) tie++;
+                    else lag++;
+
+                    const tone = diff < 0 ? '#15803d' : (diff === 0 ? 'var(--text-main)' : '#b91c1c');
+                    pos = `<span style="color:${tone}; font-weight:700;">${diff < 0 ? '領先' : (diff === 0 ? '持平' : '落後')}</span>`;
+                    diffTxt = `<span style="color:${tone}; font-weight:700;">${diff > 0 ? '+' : ''}${diff.toFixed(1)}</span>`;
+                    advice = diff < 0
+                        ? `<span style="color:#15803d;">維持（領先 ${Math.abs(diff).toFixed(1)} 元）</span>`
+                        : (diff === 0
+                            ? '<span>持平，持續觀察</span>'
+                            : `<span style="color:#b91c1c;">落後 ${diff.toFixed(1)} 元，檢視是否跟降或引導離峰</span>`);
                 }
+
+                const fetCell = (pFet === null || pFet === undefined)
+                    ? '<td class="main-price" style="background:rgba(239,68,68,0.07); color:var(--text-muted);">—</td>'
+                    : `<td class="main-price" style="background:rgba(239,68,68,0.07); font-weight:800;">${fetPrefix}${pFet.toFixed(1)}</td>`;
 
                 html += `<tr>
                     <td style="font-weight:bold;">${String(h).padStart(2,'0')}:00</td>
-                    ${priceCell('遠傳', p_fet, 'var(--primary-color)')}
-                    ${priceCell('EVOASIS', p_evo, '#10b981')}
-                    ${priceCell('U-POWER', p_up, '#0369a1')}
-                    ${priceCell('EVALUE', p_eval, '#16a34a')}
-                    ${priceCell('星舟快充', p_star, 'var(--text-main)')}
-                    <td>${tag}</td>
-                    <td style="background:rgba(202,138,4,0.08); color:#ca8a04; font-weight:bold;">${rec}</td>
+                    ${fetCell}
+                    ${priceCell('EVOASIS', getPrice('EVOASIS', h, day), '#10b981')}
+                    ${priceCell('U-POWER', getPrice('U-POWER', h, day), '#0369a1')}
+                    ${priceCell('EVALUE', getPrice('EVALUE', h, day), '#16a34a')}
+                    ${priceCell('星舟快充', getPrice('星舟快充', h, day), 'var(--text-main)')}
+                    <td style="font-weight:600;">${minCpo === '—' ? '—' : minCpo}</td>
+                    <td>${diffTxt}</td>
+                    <td style="background:rgba(202,138,4,0.08); font-size:12.5px;">${advice}</td>
                 </tr>`;
             }
             document.getElementById('compare-tbody').innerHTML = html;
+
+            const avgDiff = diffN ? diffSum / diffN : 0;
+            const rivalKeys = Object.keys(rivalLowest);
+            const topRival = rivalKeys.length
+                ? rivalKeys.sort((a, b) => rivalLowest[b] - rivalLowest[a])[0]
+                : '—';
+            const summary = document.getElementById('compare-summary');
+            if (summary) {
+                summary.innerHTML = [
+                    summaryCard('遠傳領先時數', `${lead} / 24`, lead > 12 ? '過半時段具價格優勢' : '多數時段無價格優勢'),
+                    summaryCard('遠傳落後時數', `${lag} / 24`, lag === 0 ? '無落後時段' : `另有 ${tie} 個時段持平`),
+                    summaryCard('平均價差', `${avgDiff > 0 ? '+' : ''}${avgDiff.toFixed(2)} 元`, avgDiff > 0 ? '整體高於對手最低價' : '整體低於對手最低價'),
+                    summaryCard('最強對手', topRival, topRival === '—' ? '無可比較資料' : `${rivalLowest[topRival]} 個時段為全場最低`)
+                ].join('');
+            }
+            const caveat = document.getElementById('compare-caveat');
+            if (caveat) {
+                const basisLabel = (activeFetBasis() || {}).label || '公告費率';
+                const scope = (pricingMeta[FET_MAIN] || {}).scope || '其公告場域';
+                caveat.innerHTML = `＊遠傳數值為${scope}的${basisLabel}；對手欄位多為 DC 快充品牌價。切換上方基準可做同級比較，但場域與計價條件仍不完全對等。`;
+            }
         }
 
         function initRateTabs() {

@@ -8,6 +8,19 @@
       "status": "official",
       "scope": "新竹市公有停車場（市府委由遠傳電信建置營運）",
       "rate_basis": "慢充 7kW",
+      "bases": [
+        {
+          "id": "ac",
+          "label": "慢充 7kW",
+          "schedule": [
+            { "days": "all", "from": 0, "to": 7, "price": 6 },
+            { "days": "all", "from": 7, "to": 20, "price": 8 },
+            { "days": "all", "from": 20, "to": 24, "price": 6 }
+          ]
+        },
+        { "id": "dc", "label": "快充 30kW", "flat": 12 },
+        { "id": "uhd", "label": "超快充 120／180kW", "flat": 14 }
+      ],
       "schedule": [
         { "days": "all", "from": 0, "to": 7, "price": 6 },
         { "days": "all", "from": 7, "to": 20, "price": 8 },
