@@ -54,15 +54,16 @@
         .log-textarea { width: 100%; height: 120px; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; font-family: monospace; background: var(--bg-color); color: var(--text-main); box-sizing: border-box; }
 
         .price-badge { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px; margin-left: 4px; vertical-align: middle; white-space: nowrap; }
-        .badge-official { background: rgba(22,163,74,0.14); color: #15803d; }
-        .badge-demo { background: rgba(217,119,6,0.16); color: #b45309; }
+        .badge-official { background: rgba(22,163,74,0.14); color: #166534; }
+        .badge-demo { background: rgba(217,119,6,0.16); color: #92400e; }
         [data-theme="dark"] .badge-official { background: rgba(34,197,94,0.20); color: #4ade80; }
         [data-theme="dark"] .badge-demo { background: rgba(251,191,36,0.20); color: #fbbf24; }
-        .price-notice { border: 1px solid var(--border-color); background: var(--bg-color); border-radius: 10px; padding: 12px 14px; font-size: 12.5px; line-height: 1.75; color: var(--text-muted); margin-bottom: 14px; }
+        .price-notice { border: 1px solid var(--border-color); background: var(--bg-color); border-radius: 10px; padding: 12px 14px; font-size: 12.5px; line-height: 1.75; color: var(--text-main); margin-bottom: 14px; }
         .price-notice b { color: var(--text-main); }
-        .price-notice a { color: #2563eb; }
+        .price-notice a { color: #1d4ed8; }
         [data-theme="dark"] .price-notice a { color: #60a5fa; }
         .price-notice ul { margin: 6px 0 0; padding-left: 20px; }
+        .price-notice .notice-foot { margin-top: 8px; color: var(--text-muted); }
     </style>
 </head>
 <body>
@@ -385,7 +386,7 @@
                 const m = pricingMeta[cpo];
                 html += `<li><b>${cpo}</b>：官方未公開全品牌費率表，欄位為示範值，不可作為決策依據。${m.note || ''}</li>`;
             });
-            html += `</ul><div style="margin-top:8px;">＊「定價優劣」與「AI 建議策略」兩欄依上列數值計算；多數業者仍為示範值，該兩欄結論僅供參考。</div>`;
+            html += `</ul><div class="notice-foot">＊「定價優劣」與「AI 建議策略」兩欄依上列數值計算；多數業者仍為示範值，該兩欄結論僅供參考。</div>`;
 
             const notice = document.getElementById('pricing-notice');
             if (notice) notice.innerHTML = html;
