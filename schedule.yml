@@ -1,0 +1,47 @@
+name: Update EV Charging Data
+
+on:
+  schedule:
+    # 每天早晚 8 點自動更新 (UTC 00:00, 12:00)
+    - cron: '0 0,12 * * *'
+  workflow_dispatch: # 支援在 GitHub 網頁手動點擊按鈕立即執行
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install Dependencies
+        run: |
+          pip install requests
+
+      - name: Run Station & News Updater
+        run: |
+          python scripts/update_stations.py
+
+      - name: Validate station data before commit
+        run: |
+          python -c "import json,sys; d=json.load(open('data/stations.json',encoding='utf-8')); n=len(d) if isinstance(d,list) else -1; print('OK: %d 站' % n if n>=100 else 'BAD: %d 站' % n); sys.exit(0 if n>=100 else 1)"
+
+      - name: Commit and Push if Changed
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
+          git add data/stations.json data/news.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Auto update EV charging stations and news [skip ci]"
+            git push
+          fi
+
+      - name: Report failure
+        if: failure()
+        run: |
+          echo "::error::EVcharge 更新失敗。stations.json 未被覆寫，請檢查 Actions log 與上游 API 狀態。"
